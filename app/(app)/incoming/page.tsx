@@ -38,8 +38,7 @@ export default function IncomingPage() {
   return (
     <>
       <PageHead
-        eyebrow="Requests"
-        title={<>Neighbours who want to <em>borrow</em></>}
+        title="Requests"
         sub="Approve or decline, then mark each loan returned once the tool is back."
         actions={loans && loans.length > 0 ? <Segmented value={filter} onChange={setFilter} options={filterOptions(loans)} /> : undefined}
       />

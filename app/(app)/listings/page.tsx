@@ -43,10 +43,8 @@ function Listings() {
   return (
     <>
       <PageHead
-        eyebrow="My shed"
-        title={<>Things you <em>lend</em></>}
+        title="My shed"
         sub={tools ? `${tools.length} listed · ${lentOut} out right now · ${pending} waiting for your answer` : " "}
-        actions={<button className="btn btn-primary" onClick={() => setEditing({ id: null })}><Plus /> Lend a tool</button>}
       />
 
       {tools === undefined || tools === null ? (

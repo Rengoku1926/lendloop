@@ -1,13 +1,21 @@
+import { Suspense } from "react";
 import { EnsureUser } from "@/components/EnsureUser";
-import { Nav } from "@/components/Nav";
+import { Sidebar, TabBar } from "@/components/Sidebar";
+import { Topbar } from "@/components/Topbar";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <Nav />
-      <EnsureUser>
-        <main className="container page">{children}</main>
-      </EnsureUser>
-    </>
+    <div className="shell">
+      <Sidebar />
+      <div className="main">
+        <Suspense fallback={<div className="topbar-wrap"><div className="topbar glass" /></div>}>
+          <Topbar />
+        </Suspense>
+        <EnsureUser>
+          <main>{children}</main>
+        </EnsureUser>
+      </div>
+      <TabBar />
+    </div>
   );
 }

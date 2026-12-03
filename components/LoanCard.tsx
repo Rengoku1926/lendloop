@@ -23,7 +23,7 @@ export function statusBadge(loan: LoanView) {
   }
 }
 
-function dueLabel(loan: LoanView) {
+export function dueLabel(loan: LoanView) {
   if (loan.status !== "approved") return null;
   const startIn = daysFromToday(loan.startDate);
   if (startIn > 0) return `Starts in ${startIn} ${startIn === 1 ? "day" : "days"}`;

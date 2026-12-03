@@ -26,9 +26,8 @@ export default function BorrowingPage() {
   return (
     <>
       <PageHead
-        eyebrow="Borrowing"
-        title={<>Things you&apos;ve <em>asked</em> for</>}
-        sub="Track each request from ask to return. You'll get a notification whenever the lender replies."
+        title="Borrowing"
+        sub="Everything you've asked for, from request to return."
         actions={loans && loans.length > 0 ? <Segmented value={filter} onChange={setFilter} options={filterOptions(loans)} /> : undefined}
       />
 

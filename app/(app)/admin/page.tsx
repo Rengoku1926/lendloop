@@ -58,7 +58,7 @@ function AdminDashboard() {
 
   return (
     <>
-      <PageHead eyebrow="Admin" title={<>Neighbourhood <em>overview</em></>} sub="Moderate listings, recognise trusted lenders and keep an eye on automations." />
+      <PageHead title="Admin" sub="Moderate listings, recognise trusted lenders and keep an eye on automations." />
 
       <div className="grid-stats">
         <Stat label="Neighbours" value={users?.length} icon={<Users />} />

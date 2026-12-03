@@ -23,10 +23,10 @@ export function EnsureUser({ children }: { children: ReactNode }) {
     };
   }, [isAuthenticated, store]);
 
-  if (error) return <div className="container page"><div className="empty glass"><h3>Something went wrong</h3><p>{error}</p></div></div>;
+  if (error) return <div><div className="empty glass"><h3>Something went wrong</h3><p>{error}</p></div></div>;
   if (isLoading || !ready) {
     return (
-      <div className="container page">
+      <div>
         <div className="skeleton" style={{ height: 110, maxWidth: 520, marginBottom: 28 }} />
         <SkeletonGrid />
       </div>
