@@ -5,7 +5,7 @@ import { LendToolButton } from "@/components/LendTool";
 import { LoadMore, useLazyList } from "@/components/ui/LazyList";
 import {
   ArrowRight, ArrowUpRight, BellRing, Boxes, CalendarClock, Check, CircleAlert, Hourglass, Inbox,
-  LayoutGrid, List, Package, PartyPopper, SearchX, Sparkles, X,
+  LayoutGrid, List, Package, PartyPopper, SearchX, Wrench, X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -79,7 +79,7 @@ function Board() {
       <PageHead title="Dashboard" sub="Your tools, your loans and everything on the shared shelf." />
 
       <div className="grid-stats">
-        <Stat tone="lime" label="Ready to borrow" value={tools?.filter((t) => !t.onLoan && !t.isMine).length} icon={<Sparkles />} />
+        <Stat tone="lime" label="Ready to borrow" value={tools?.filter((t) => !t.onLoan && !t.isMine).length} icon={<Wrench />} />
         <Stat label="You're borrowing" value={summary?.borrowing} icon={<Package />} href="/requests"
           foot={<ArrowUpRight size={17} className="faint" />} />
         <Stat tone="dark" label="Waiting on your answer" value={summary?.waitingOnMe} icon={<Inbox />} href="/incoming"
