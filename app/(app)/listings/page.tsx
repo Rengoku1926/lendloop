@@ -45,7 +45,7 @@ function Listings() {
   return (
     <>
       <PageHead
-        title="My shed"
+        title="My listings"
         sub={tools ? `${tools.length} listed · ${lentOut} out right now · ${pending} waiting for your answer` : " "}
       />
 

@@ -15,9 +15,9 @@ function useNavItems() {
   const summary = useQuery(api.dashboard.summary);
   const items = [
     { href: "/board", label: "Explore", short: "Explore", Icon: Compass },
-    { href: "/listings", label: "My shed", short: "Shed", Icon: Warehouse, count: summary?.myListings, quiet: true },
-    { href: "/requests", label: "Borrowing", short: "Borrow", Icon: Package, count: summary?.myPending },
-    { href: "/incoming", label: "Requests", short: "Requests", Icon: Inbox, count: summary?.waitingOnMe },
+    { href: "/listings", label: "My listings", short: "Listings", Icon: Warehouse, count: summary?.myListings, quiet: true },
+    { href: "/requests", label: "My requests", short: "Requests", Icon: Package, count: summary?.myPending },
+    { href: "/incoming", label: "Incoming requests", short: "Incoming", Icon: Inbox, count: summary?.waitingOnMe },
     // Cosmetic only: admin queries enforce the role on the server.
     ...(summary?.role === "admin" ? [{ href: "/admin", label: "Admin", short: "Admin", Icon: ShieldCheck }] : []),
     { href: "/privacy", label: "Privacy & data", short: "Privacy", Icon: Lock },

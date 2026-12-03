@@ -28,7 +28,7 @@ export default function BorrowingPage() {
   return (
     <>
       <PageHead
-        title="Borrowing"
+        title="My requests"
         sub="Everything you've asked for, from request to return."
         actions={loans && loans.length > 0 ? <Segmented value={filter} onChange={setFilter} options={filterOptions(loans)} /> : undefined}
       />

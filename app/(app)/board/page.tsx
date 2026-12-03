@@ -261,7 +261,7 @@ function Rail() {
       <motion.section variants={railItem} className="panel glass">
         <div className="panel-head">
           <h2 className="panel-title">Due back</h2>
-          <Link href="/requests" className="panel-link">Borrowing <ArrowRight /></Link>
+          <Link href="/requests" className="panel-link">My requests <ArrowRight /></Link>
         </div>
         {loading ? (
           <div className="skeleton mt-16" style={{ height: 64 }} />

@@ -37,7 +37,7 @@ export function LendToolProvider({ children }: { children: ReactNode }) {
             onSubmit={async (input) => {
               await create(input);
               setOpen(false);
-              // Convex queries are live, so My shed and the catalogue update without navigating.
+              // Convex queries are live, so My listings and the catalogue update without navigating.
               toast.success(`${input.name} is on the board`);
             }}
           />

@@ -40,7 +40,7 @@ export default function IncomingPage() {
   return (
     <>
       <PageHead
-        title="Requests"
+        title="Incoming requests"
         sub="Approve or decline, then mark each loan returned once the tool is back."
         actions={loans && loans.length > 0 ? <Segmented value={filter} onChange={setFilter} options={filterOptions(loans)} /> : undefined}
       />
