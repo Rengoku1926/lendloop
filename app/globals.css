@@ -630,3 +630,16 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .legend.sent { background: #cdee55; }
 .legend.failed { background: #e5537a; }
 .section-head .chips { margin: 0; }
+
+/* ── Phones: nothing may widen the page; filters scroll inside themselves. ── */
+html, body { overflow-x: clip; }
+.segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.segmented::-webkit-scrollbar { display: none; }
+.segmented button { flex: none; }
+@media (max-width: 620px) {
+  .page-head .row, .page-head > div { min-width: 0; max-width: 100%; }
+  .segmented button { padding: 0 12px; }
+  .topbar-search .kbd:not(.kbd-btn) { display: none; }
+  .topbar-search .input { padding-right: 14px; }
+}
+@media (hover: none) { .topbar-search .kbd:not(.kbd-btn) { display: none; } }

@@ -79,7 +79,7 @@ export function Topbar() {
         <input
           ref={input}
           className="input"
-          placeholder="Search tools or neighbours"
+          placeholder="Search tools"
           value={text}
           onChange={(e) => setText(e.target.value)}
           aria-label="Search tools"
