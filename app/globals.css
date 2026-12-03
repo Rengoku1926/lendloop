@@ -454,8 +454,6 @@ button { font: inherit; color: inherit; }
 
 .topbar.glass { background: rgba(248, 249, 250, 0.97); backdrop-filter: blur(32px) saturate(180%); -webkit-backdrop-filter: blur(32px) saturate(180%); }
 .topbar-wrap { position: sticky; top: 0; z-index: 30; margin-top: -16px; padding-top: 16px; margin-bottom: 22px; }
-/* Fades out content that scrolls into the gap above the bar. */
-.topbar-wrap::before { content: ""; position: absolute; inset: 0 -12px 20px; pointer-events: none; background: linear-gradient(to bottom, rgba(236, 237, 240, 0.95) 40%, rgba(236, 237, 240, 0)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); mask-image: linear-gradient(to bottom, black 55%, transparent); -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent); }
 .topbar { position: relative; display: flex; align-items: center; gap: 16px; height: 68px; padding: 0 10px 0 24px; border-radius: 999px; }
 .topbar-mark { display: none; flex: none; }
 .topbar-hello { min-width: 0; line-height: 1.25; }
@@ -504,8 +502,8 @@ button { font: inherit; color: inherit; }
 .main .section { margin-top: 28px; }
 
 /* ── Dashboard: catalogue + right rail ─────────────────────────────────── */
-.dash { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; margin-top: 20px; }
-@media (max-width: 1280px) { .dash { grid-template-columns: minmax(0, 1fr); } }
+.dash { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; margin-top: 20px; }
+@media (max-width: 1180px) and (min-width: 1081px), (max-width: 900px) { .dash { grid-template-columns: minmax(0, 1fr); } }
 .panel { border-radius: var(--r-xl); padding: 20px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .panel-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; margin: 0; }
@@ -522,7 +520,7 @@ button { font: inherit; color: inherit; }
 .toggle-chip { height: 36px !important; }
 
 .rail { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 104px; }
-@media (max-width: 1280px) { .rail { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; } }
+@media (max-width: 1180px) and (min-width: 1081px), (max-width: 900px) { .rail { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: stretch; } }
 .rail .panel { padding: 18px; }
 
 .mini-list { display: flex; flex-direction: column; margin-top: 10px; }

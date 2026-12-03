@@ -22,7 +22,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { CATEGORIES, type Category } from "@/convex/lib/validators";
 import { CATEGORY_META, CONDITION_META } from "@/lib/categories";
-import { activityLabel, daysFromToday, errorMessage, prettyRange, timeAgo } from "@/lib/format";
+import { activityLabel, daysFromToday, errorMessage, shortRange, timeAgo } from "@/lib/format";
 
 export default function BoardPage() {
   return (
@@ -241,7 +241,7 @@ function Rail() {
                   <ToolGlyph category={l.toolCategory} size="sm" />
                   <div className="mini-main">
                     <div className="mini-title">{l.toolName}</div>
-                    <div className="mini-sub">{l.borrowerName.split(" ")[0]} · {prettyRange(l.startDate, l.endDate)}</div>
+                    <div className="mini-sub">{l.borrowerName.split(" ")[0]} · {shortRange(l.startDate, l.endDate)}</div>
                   </div>
                   <div className="mini-actions">
                     <button className="icon-btn danger" aria-label={`Decline ${l.toolName}`} disabled={busy === l._id} onClick={() => answer(l._id, "declined")}><X /></button>

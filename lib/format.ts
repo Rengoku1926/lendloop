@@ -62,3 +62,14 @@ export function greeting(now = new Date()): string {
   const h = now.getHours();
   return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
+
+const dFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "UTC" });
+const dmFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+/** Compact range for tight rows: "13–15 Dec", "30 Nov – 2 Dec", "4 Dec". */
+export function shortRange(start: string, end: string): string {
+  const a = new Date(`${start}T00:00:00Z`);
+  const b = new Date(`${end}T00:00:00Z`);
+  if (start === end) return dmFmt.format(a);
+  if (a.getUTCMonth() === b.getUTCMonth()) return `${dFmt.format(a)}–${dmFmt.format(b)}`;
+  return `${dmFmt.format(a)} – ${dmFmt.format(b)}`;
+}
