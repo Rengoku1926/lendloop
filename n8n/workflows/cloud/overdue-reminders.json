@@ -57,7 +57,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "={{ $vars.LENDLOOP_CONVEX_SITE_URL }}/n8n/overdue-loans",
+        "url": "={{ String($vars.LENDLOOP_CONVEX_SITE_URL || '').replace(/\\/+$/, '') }}/n8n/overdue-loans",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -133,7 +133,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "={{ $vars.LENDLOOP_CONVEX_SITE_URL }}/n8n/reminders",
+        "url": "={{ String($vars.LENDLOOP_CONVEX_SITE_URL || '').replace(/\\/+$/, '') }}/n8n/reminders",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
