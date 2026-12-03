@@ -59,6 +59,17 @@ npx convex env set N8N_LOAN_EVENT_WEBHOOK_URL http://localhost:5678/webhook/lend
 
 ### 4. n8n
 
+The workflows come in two versions. The only difference is where the Code and HTTP nodes read the HMAC secret and the Convex URL from.
+
+| | Self-hosted (Docker) | n8n Cloud |
+|---|---|---|
+| Workflow files | `n8n/workflows/*.json` | `n8n/workflows/cloud/*.json` |
+| Secret and URL come from | `$env.LENDLOOP_*`, set in `n8n/.env` | `$vars.LENDLOOP_*`, set in **n8n Variables** |
+| Why | Env access is turned on in `docker-compose.yml` | n8n Cloud blocks `$env` in Code nodes |
+| Convex it can reach | Local backend (via `host.docker.internal`) or cloud | **Cloud deployment only** (`*.convex.site`) |
+
+#### 4a. Self-hosted (Docker)
+
 ```bash
 cp n8n/.env.example n8n/.env
 # set N8N_ENCRYPTION_KEY (openssl rand -hex 32)
@@ -74,6 +85,23 @@ docker compose -f n8n/docker-compose.yml restart n8n
 ```
 
 You can also open http://localhost:5678, create the owner account and import the three JSON files from `n8n/workflows/` through the UI. Then set **Settings → Error workflow** on the two main workflows to "LendLoop – Error handler". The CLI import keeps the workflow IDs, so this link is already set if you used the CLI.
+
+#### 4b. n8n Cloud
+
+1. Deploy Convex to the cloud (`npx convex deploy`, or a cloud dev deployment). n8n Cloud can't reach a backend running on your machine.
+2. In n8n, open **Overview → Variables** and create:
+   - `LENDLOOP_HMAC_SECRET`: the same value as the Convex env var
+   - `LENDLOOP_CONVEX_SITE_URL`: `https://<deployment>.convex.site`
+3. Import the three files from `n8n/workflows/cloud/`, using **Workflows → Import from file**.
+4. In **Settings → Error workflow** on *Loan event notification* and on *Overdue reminders*, choose *LendLoop – Error handler*. The Cloud files leave this unset because workflow IDs differ between instances.
+5. Publish *Loan event notification* and *Overdue reminders*.
+6. Point Convex at the Cloud webhook:
+
+```bash
+npx convex env set N8N_LOAN_EVENT_WEBHOOK_URL https://<your-instance>.app.n8n.cloud/webhook/lendloop-loan-event
+```
+
+> Variables are available on some n8n Cloud plans only. Anyone with access to the instance can read them, and they aren't encrypted at rest the way credentials are. That's acceptable for a demo with a single owner. For production, see [docs/PRODUCTION.md](docs/PRODUCTION.md).
 
 ### 5. Run
 
@@ -95,12 +123,12 @@ Open http://localhost:3000.
 | `CLERK_SECRET_KEY` | `.env.local` | Clerk server key (used by `proxy.ts`) |
 | `CLERK_JWT_ISSUER_DOMAIN` | Convex env | Issuer of Clerk's `convex` JWT template |
 | `ADMIN_EMAILS` | Convex env | Comma-separated verified emails that get `role=admin` |
-| `LENDLOOP_HMAC_SECRET` | Convex env **and** `n8n/.env` | Shared secret for signing in both directions |
+| `LENDLOOP_HMAC_SECRET` | Convex env **and** `n8n/.env` (self-hosted) or n8n Variables (Cloud) | Shared secret for signing in both directions |
 | `N8N_LOAN_EVENT_WEBHOOK_URL` | Convex env | n8n production webhook URL for loan events |
 | `N8N_ENCRYPTION_KEY` | `n8n/.env` | Encrypts n8n's stored credentials |
-| `LENDLOOP_CONVEX_SITE_URL` | `n8n/.env` | Convex HTTP-actions base (`*.convex.site`) |
+| `LENDLOOP_CONVEX_SITE_URL` | `n8n/.env` (self-hosted) or n8n Variables (Cloud) | Convex HTTP-actions base (`*.convex.site`) |
 
-Nothing secret is committed. `.env*`, `n8n/.env` and `.env.local` are git-ignored. The exported workflows read the secret from `$env` at runtime, so the JSON contains no secrets.
+Nothing secret is committed. `.env*`, `n8n/.env` and `.env.local` are git-ignored. The exported workflows read the secret at runtime, from `$env` when self-hosted or from `$vars` on Cloud, so the JSON contains no secrets.
 
 ---
 
@@ -147,7 +175,8 @@ flowchart LR
 | `convex/http.ts` | Signed inbound endpoints for n8n |
 | `convex/automation.ts` | Idempotent event log, overdue query, reminder write-back |
 | `convex/lib/hmac.ts` | Signing scheme (Web Crypto, constant-time compare) |
-| `n8n/workflows/*.json` | Exported workflows (no secrets) |
+| `n8n/workflows/*.json` | Exported workflows for self-hosted n8n (`$env`, no secrets) |
+| `n8n/workflows/cloud/*.json` | The same workflows for n8n Cloud (`$vars`) |
 | `scripts/signed-request.mjs` | Sends a signed request the way n8n does, for manual testing |
 
 **Loan lifecycle:** `pending → approved → returned`, or `pending → declined | cancelled`.
@@ -224,7 +253,7 @@ Every notification and reminder outcome lands in `automationEvents`. The request
 - **Replays are harmless.** Within the 5-minute window a replay is possible, but every write is idempotent and the only read endpoint returns data that's already minimised.
 - **Secrets stay out of code and workflow JSON.**
   - Convex reads `process.env`.
-  - n8n Code nodes read `$env.LENDLOOP_HMAC_SECRET`, which is set in `n8n/.env`.
+  - n8n Code nodes read `$env.LENDLOOP_HMAC_SECRET` from `n8n/.env` when self-hosted, or `$vars.LENDLOOP_HMAC_SECRET` from n8n Variables on Cloud.
   - `N8N_ENCRYPTION_KEY` protects anything stored as an n8n credential.
   - The exported JSON was checked to contain no secrets.
 - **Untrusted input is validated.**

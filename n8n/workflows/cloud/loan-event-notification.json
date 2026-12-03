@@ -1,0 +1,203 @@
+{
+  "name": "LendLoop – Loan event notification",
+  "active": false,
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Loan event webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5f0c6a0e-1b7e-4d0e-9d55-6c656e64306c",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-loan-event",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Verify HMAC signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Verifies x-lendloop-signature = sha256=HMAC(secret, timestamp + \".\" + rawBody)\n// over the exact raw bytes Convex sent (Webhook \"Raw Body\" option), and rejects\n// timestamps older than 5 minutes to limit replays.\nconst crypto = require('crypto');\nconst secret = $vars.LENDLOOP_HMAC_SECRET;\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst ts = headers['x-lendloop-timestamp'] || '';\nconst sig = headers['x-lendloop-signature'] || '';\n\nlet raw = '';\nif (item.binary && item.binary.data) {\n  try {\n    raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\n  } catch (e) {\n    raw = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\n  }\n}\n\nconst fresh = /^\\d+$/.test(ts) && Math.abs(Date.now() / 1000 - Number(ts)) <= 300;\nconst expected = 'sha256=' + crypto.createHmac('sha256', secret || '').update(ts + '.' + raw).digest('hex');\nconst sigOk = !!secret && fresh && sig.length === expected.length &&\n  crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));\n\nlet event = null;\nif (sigOk) { try { event = JSON.parse(raw); } catch (e) { event = null; } }\n// Pass on only the verified, parsed event — not headers or the raw body.\nreturn [{ json: { valid: sigOk && !!event, event } }];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "00000000-0000-4000-8000-000000000004",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Build message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// Uses only: recipient first name + email, counterparty first name, tool name, dates.\nconst e = $json.event;\nconst tool = e.tool.name;\nconst dates = e.loan.startDate + ' to ' + e.loan.endDate;\nconst other = e.counterparty.firstName;\nconst lines = {\n  requested: other + ' would like to borrow your ' + tool + ' (' + dates + ').',\n  approved: other + ' approved your request for the ' + tool + ' (' + dates + ').',\n  declined: 'Your request for the ' + tool + ' (' + dates + ') was declined.',\n  cancelled: other + ' cancelled their request for your ' + tool + '.',\n  returned: other + ' marked the ' + tool + ' as returned. Thanks for borrowing!',\n};\nreturn [{\n  json: {\n    eventId: e.eventId,\n    to: e.recipient.email,\n    subject: 'LendLoop: ' + tool + ' — ' + e.event,\n    text: 'Hi ' + e.recipient.firstName + ',\\n\\n' + (lines[e.event] || 'Your loan was updated.') + '\\n\\n— LendLoop',\n  },\n}];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Deliver (mock)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// MOCK CHANNEL. Swap this node for Send Email / Slack / Discord.\n// Logs with the email masked so addresses don't end up in plain logs.\nconst out = [];\nfor (const item of $input.all()) {\n  const masked = item.json.to.replace(/^(.).*(@.*)$/, '$1***$2');\n  console.log('[lendloop] notify ' + masked + ' :: ' + item.json.subject);\n  out.push({ json: { eventId: item.json.eventId, channel: 'mock-log', deliveredAt: new Date().toISOString() } });\n}\nreturn out;"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"ok\": true, \"eventId\": \"{{ $json.eventId }}\" }",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "name": "Reject 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        120
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"error\": \"unauthorized\" }",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Loan event webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC signature": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Build message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build message": {
+      "main": [
+        [
+          {
+            "node": "Deliver (mock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliver (mock)": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {}
+}
