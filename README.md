@@ -4,12 +4,25 @@
 
 A neighborhood tool-lending board. Neighbors list tools, request to borrow them for a date range, approve or decline requests, and mark loans returned. Two n8n workflows handle notifications and overdue reminders. Every call between the app and n8n is HMAC-signed.
 
-**Stack:** Next.js 16 (App Router) · Clerk · Convex · n8n (self-hosted, Docker) · TypeScript
+**Stack:** Next.js 16 (App Router) · Clerk · Convex · n8n (n8n Cloud in production, Docker locally) · TypeScript
+
+## Live demo
+
+**https://lendloop-prateek-mahapatras-projects.vercel.app**
+
+| Piece | Where it runs |
+|---|---|
+| Frontend | Vercel; each build also deploys the Convex functions (`vercel.json`) |
+| Backend and database | Convex production deployment |
+| Automations | n8n Cloud: *Loan event notification*, *Overdue reminders* (daily, 09:00 UTC) and *Error handler*, all published |
+
+Sign up with any email to try it: list a tool, request someone else's, then approve, decline or mark returned. Each loan action triggers the n8n workflow, and within a second or two the loan card shows "Notification sent". Delivery uses a mock channel that logs a masked address instead of sending real email. Admin pages need an email in `ADMIN_EMAILS`; ask me if you want access. Authentication uses Clerk development keys, so a small "Development mode" badge appears.
 
 ---
 
 ## Contents
 
+- [Live demo](#live-demo)
 - [Quick start](#quick-start)
 - [Environment variables](#environment-variables)
 - [Architecture](#architecture)
