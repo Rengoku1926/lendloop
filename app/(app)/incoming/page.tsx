@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 import { filterLoans, filterOptions, LoanCard, type LoanFilter } from "@/components/LoanCard";
+import { LoadMore, useLazyList } from "@/components/ui/LazyList";
 import { Segmented } from "@/components/ui/Segmented";
 import { Empty, listVariants, PageHead, SkeletonList } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
@@ -34,6 +35,7 @@ export default function IncomingPage() {
   }
 
   const shown = loans ? filterLoans(loans, filter) : [];
+  const lazy = useLazyList(shown, 12, filter);
 
   return (
     <>
@@ -52,7 +54,7 @@ export default function IncomingPage() {
       ) : (
         <AnimatePresence mode="wait">
           <motion.div key={filter} className="stack gap-12" variants={listVariants} initial="hidden" animate="show" exit="exit">
-            {shown.map((loan) => (
+            {lazy.visible.map((loan) => (
               <LoanCard
                 key={loan._id}
                 loan={loan}
@@ -81,6 +83,7 @@ export default function IncomingPage() {
           </motion.div>
         </AnimatePresence>
       )}
+      {loans && shown.length > 0 && <LoadMore lazy={lazy} />}
     </>
   );
 }

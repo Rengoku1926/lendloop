@@ -2,7 +2,9 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { mutation, query, type QueryCtx } from "./_generated/server";
+import { audit } from "./lib/audit";
 import { getViewer, requireUser } from "./lib/auth";
+import { consume } from "./lib/rateLimit";
 import { today } from "./lib/dates";
 import { categoryValidator, conditionValidator } from "./lib/validators";
 
@@ -118,13 +120,16 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const { name, description } = clean(args);
-    return await ctx.db.insert("tools", {
+    await consume(ctx, "newListing", user._id);
+    const toolId = await ctx.db.insert("tools", {
       ownerId: user._id,
       name,
       description,
       category: args.category,
       condition: args.condition,
     });
+    await audit(ctx, user, "tool.created", "tool", toolId, `Listed “${name}”`);
+    return toolId;
   },
 });
 
@@ -149,6 +154,7 @@ export const update = mutation({
       category: fields.category,
       condition: fields.condition,
     });
+    await audit(ctx, user, "tool.updated", "tool", toolId, `Edited “${name}”`);
   },
 });
 
@@ -174,6 +180,14 @@ export const remove = mutation({
     }
 
     await ctx.db.patch(toolId, { removedAt: Date.now(), removedBy: user._id });
+    await audit(
+      ctx,
+      user,
+      isOwner ? "tool.removed" : "tool.moderated",
+      "tool",
+      toolId,
+      isOwner ? `Removed “${tool.name}”` : `Admin removed “${tool.name}” from the board`,
+    );
 
     const pending = await ctx.db
       .query("loans")

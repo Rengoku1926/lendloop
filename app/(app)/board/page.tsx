@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
+import { LoadMore, useLazyList } from "@/components/ui/LazyList";
 import {
   ArrowRight, ArrowUpRight, BellRing, Boxes, CalendarClock, Check, CircleAlert, Hourglass, Inbox,
   LayoutGrid, List, Package, PartyPopper, SearchX, Sparkles, X,
@@ -61,6 +62,7 @@ function Board() {
     [tools, category, availableOnly, q],
   );
   const gridKey = `${view}|${category}|${availableOnly}|${q}`;
+  const lazy = useLazyList(filtered, 12, gridKey);
   type Tool = (typeof filtered)[number];
   const requestTool = (t: Tool) =>
     setTarget({ _id: t._id, name: t.name, category: t.category, ownerName: t.ownerName, ownerTrusted: t.ownerTrusted, onLoan: t.onLoan });
@@ -130,13 +132,13 @@ function Board() {
               <AnimatePresence mode="wait">
                 {view === "grid" ? (
                   <motion.div key={gridKey} className="grid-tools" variants={listVariants} initial="hidden" animate="show" exit="exit">
-                    {filtered.map((t) => (
+                    {lazy.visible.map((t) => (
                       <ToolCard key={t._id} tool={t} owner={{ name: t.ownerName, trusted: t.ownerTrusted, isMine: t.isMine }} footer={action(t)} />
                     ))}
                   </motion.div>
                 ) : (
                   <motion.div key={gridKey} className="tool-rows" variants={listVariants} initial="hidden" animate="show" exit="exit">
-                    {filtered.map((t) => (
+                    {lazy.visible.map((t) => (
                       <motion.div key={t._id} variants={itemVariants} className="tool-row">
                         <ToolGlyph category={t.category} size="sm" />
                         <div style={{ minWidth: 0 }}>
@@ -152,6 +154,7 @@ function Board() {
                 )}
               </AnimatePresence>
             )}
+            {filtered.length > 0 && <LoadMore lazy={lazy} />}
           </div>
         </section>
 

@@ -18,6 +18,7 @@ A neighborhood tool-lending board. Neighbors list tools, request to borrow them 
 - [Security decisions](#security-decisions)
 - [Data minimisation](#data-minimisation)
 - [Reliability and error handling](#reliability-and-error-handling)
+- [Beyond the brief](#beyond-the-brief)
 - [Testing it](#testing-it)
 - [What I'd change for production](docs/PRODUCTION.md)
 
@@ -140,6 +141,7 @@ Open http://localhost:3000.
 | `N8N_LOAN_EVENT_WEBHOOK_URL` | Convex env | n8n production webhook URL for loan events |
 | `N8N_ENCRYPTION_KEY` | `n8n/.env` | Encrypts n8n's stored credentials |
 | `LENDLOOP_CONVEX_SITE_URL` | `n8n/.env` (self-hosted) or n8n Variables (Cloud) | Convex HTTP-actions base (`*.convex.site`) |
+| `ANTHROPIC_API_KEY` | Convex env (optional) | Turns on the AI listing helper. Without it the button explains that it's off. |
 
 Nothing secret is committed. `.env*`, `n8n/.env` and `.env.local` are git-ignored. The exported workflows read the secret at runtime, from `$env` when self-hosted or from `$vars` on Cloud, so the JSON contains no secrets.
 
@@ -252,6 +254,45 @@ Both workflows set `errorWorkflow` to this one. It logs the failure and reports 
 ### Activity on each loan (bonus)
 
 Every notification and reminder outcome lands in `automationEvents`. The request and incoming views show the latest entries on each loan, for example *"Reminder sent 2 days ago"* or *"Notification failed 5 minutes ago"*.
+
+---
+
+## Beyond the brief
+
+Extra features aimed at what the role asks for: auditability, AI with guardrails, observability and privacy.
+
+### Audit log (CloudTrail-style)
+
+`convex/lib/audit.ts` appends one `auditLog` row from inside every mutation that changes state: listings created, edited or removed, every loan transition, Trusted Lender changes, manual retries, data exports and blocked AI calls. The row is written in the same transaction as the change, so a change can't happen without its record. Rows carry the actor id, a role (`user`, `admin` or `system` for automatic actions), an action such as `loan.approved`, and a short summary written by the server. They never carry emails or free text beyond a tool name. Admins browse and filter it under **Admin → Audit log**.
+
+### AI listing helper with guardrails
+
+**Draft with AI** in the listing form fills in category, condition and a description from the tool's name (`convex/ai.ts`, Anthropic TypeScript SDK, `claude-opus-5-5` at low effort). The layers, in order:
+
+1. **Auth and rate limit.** The action resolves the user and spends one unit of a 10-per-hour budget in a single mutation.
+2. **Input checks** (`convex/lib/guardrails.ts`) run before any model call: length limits, no emails, phone numbers or links, and a block list for items that shouldn't be lent.
+3. **Prompt-injection hygiene.** The system prompt is fixed, and the user's text goes inside `<item>` tags that are treated as data.
+4. **Structured output.** A JSON schema limits category and condition to the allowed enums, and the model can answer `allowed: false` with a reason.
+5. **Output checks.** The action handles `refusal` and `max_tokens` stop reasons, re-checks the enums, redacts any contact details and caps the length. A server-side refusal fallback is enabled.
+6. **Logging.** One `aiRequests` row per call records outcome, reason, tokens and latency. It never stores the prompt or the draft. **Admin → AI** shows outcomes, guardrail blocks, p95 latency and token use.
+
+Without `ANTHROPIC_API_KEY` the button explains that the helper is off, and the call is still logged as `disabled`.
+
+### Rate limiting
+
+`convex/lib/rateLimit.ts` is a fixed-window counter kept in Convex. Its check and increment happen in one transaction, so concurrent calls can't both slip under the limit. The limits are 10 borrow requests per hour, 20 new listings per day and 10 AI drafts per hour.
+
+### Automation health and manual retry
+
+**Admin → Automation** acts like a small monitoring panel for the n8n integration: delivery success rate over 7 days, a per-day sent/failed chart, how many deliveries needed a retry, and every failure. A failed loan notification can be re-sent with **Retry**, which reuses its idempotency key and is written to the audit log. Overdue reminders re-run on the next daily schedule.
+
+### Privacy and data export
+
+**Privacy & data** lists what LendLoop stores and who can see it, shows your own recent activity, and **Export my data** downloads everything held about you as JSON: profile, listings, loans with notification history, AI usage and activity trail. The other person on each loan appears by first name only. The export is itself audited.
+
+### Lazy loading
+
+Long lists render 12 items at a time and load more as you scroll, using an `IntersectionObserver` with a 400px head start and a "Show more" button as a fallback. This applies to the catalogue, borrowing and requests lists, and the admin tables.
 
 ---
 

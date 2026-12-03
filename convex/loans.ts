@@ -3,6 +3,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { recentActivity } from "./lib/activity";
+import { audit } from "./lib/audit";
+import { consume } from "./lib/rateLimit";
 import { getViewer, requireAdmin, requireUser } from "./lib/auth";
 import { assertLoanRange, overlaps, today } from "./lib/dates";
 
@@ -30,6 +32,11 @@ async function loadLoan(ctx: Pick<QueryCtx, "db">, loanId: Id<"loans">) {
   const loan = await ctx.db.get(loanId);
   if (!loan) throw new ConvexError("Request not found.");
   return loan;
+}
+
+async function toolName(ctx: Pick<QueryCtx, "db">, loan: Doc<"loans">) {
+  const tool = await ctx.db.get(loan.toolId);
+  return tool ? `“${tool.name}”` : "a removed tool";
 }
 
 /** Shape a loan for the UI with names only (never emails) plus recent automation activity. */
@@ -75,6 +82,7 @@ export const request = mutation({
     if (mine.some((l) => l.borrowerId === user._id)) {
       throw new ConvexError("You already have a pending request for this tool.");
     }
+    await consume(ctx, "borrowRequest", user._id);
 
     const loanId = await ctx.db.insert("loans", {
       toolId,
@@ -84,6 +92,7 @@ export const request = mutation({
       endDate,
       status: "pending",
     });
+    await audit(ctx, user, "loan.requested", "loan", loanId, `Requested “${tool.name}” for ${startDate} → ${endDate}`);
     await notify(ctx, loanId, "requested");
     return loanId;
   },
@@ -104,6 +113,7 @@ export const decide = mutation({
       }
     }
     await ctx.db.patch(loanId, { status: decision, decidedAt: Date.now() });
+    await audit(ctx, user, `loan.${decision}`, "loan", loanId, `${decision === "approved" ? "Approved" : "Declined"} a request for ${await toolName(ctx, loan)}`);
     await notify(ctx, loanId, decision);
 
     if (decision === "approved") {
@@ -115,6 +125,7 @@ export const decide = mutation({
       for (const other of pending) {
         if (overlaps(other, loan)) {
           await ctx.db.patch(other._id, { status: "declined", decidedAt: Date.now() });
+          await audit(ctx, null, "loan.auto_declined", "loan", other._id, "Declined automatically: dates clash with an approved loan");
           await notify(ctx, other._id, "declined");
         }
       }
@@ -131,6 +142,7 @@ export const cancel = mutation({
     if (loan.borrowerId !== user._id) throw new ConvexError("Only the borrower can cancel.");
     if (loan.status !== "pending") throw new ConvexError(`Request is already ${loan.status}.`);
     await ctx.db.patch(loanId, { status: "cancelled", decidedAt: Date.now() });
+    await audit(ctx, user, "loan.cancelled", "loan", loanId, `Withdrew a request for ${await toolName(ctx, loan)}`);
     await notify(ctx, loanId, "cancelled");
   },
 });
@@ -144,6 +156,7 @@ export const markReturned = mutation({
     if (loan.lenderId !== user._id) throw new ConvexError("Only the lender can mark a loan returned.");
     if (loan.status !== "approved") throw new ConvexError("Only approved loans can be returned.");
     await ctx.db.patch(loanId, { status: "returned", returnedAt: Date.now() });
+    await audit(ctx, user, "loan.returned", "loan", loanId, `Marked ${await toolName(ctx, loan)} returned`);
     await notify(ctx, loanId, "returned");
   },
 });

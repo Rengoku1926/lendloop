@@ -15,7 +15,7 @@ Run everything from the repo root, `lendloop/`. `npx convex …` run from any ot
 | Type check | `npm run typecheck` |
 | Production build | `npm run build` (needs Clerk keys in `.env.local`) |
 | Convex env vars | `npx convex env list` / `npx convex env set NAME value` |
-| Load or remove demo data | `npx convex run seed:demo` / `npx convex run seed:clear` |
+| Load or remove demo data | `npx convex run seed:rich` (or the smaller `seed:demo`) / `npx convex run seed:clear` |
 | Make an overdue loan | `npx convex run seed:overdueLoan` |
 | Run a function as a user | `npx convex run loans:all --identity '{"issuer":"seed","subject":"bo"}'` |
 | Inspect a table | `npx convex data <table>` |
@@ -28,14 +28,18 @@ Run everything from the repo root, `lendloop/`. `npx convex …` run from any ot
 
 ```
 app/page.tsx            public landing page (server component, fetchQuery, no auth)
-app/(app)/*             signed-in pages: board, listings, requests, incoming, admin
-components/             client components (providers, Nav, ToolForm, LoanCard, EnsureUser)
+app/(app)/*             signed-in pages: board, listings, requests, incoming, admin, privacy
+components/             client components (Sidebar, Topbar, ToolForm, LoanCard, EnsureUser, ui/LazyList)
 lib/format.ts           UI helpers (labels, timeAgo, errorMessage)
 proxy.ts                Clerk middleware (Next 16 name; NOT middleware.ts)
 convex/schema.ts        tables + indexes
 convex/lib/auth.ts      getViewer / requireUser / requireAdmin
 convex/lib/hmac.ts      signing scheme shared with n8n
 convex/lib/validators.ts  enums shared by Convex and the UI
+convex/lib/audit.ts     audit(): append an auditLog row inside the changing mutation
+convex/lib/rateLimit.ts consume(): per-user fixed-window limits
+convex/lib/guardrails.ts  pure input/output checks for the AI helper
+convex/ai.ts            AI listing draft action (Anthropic SDK); convex/aiLog.ts logs metadata only
 convex/tools.ts, loans.ts, admin.ts, users.ts   public functions
 convex/notify.ts        outbound signed webhook to n8n (retry/backoff)
 convex/http.ts          inbound signed endpoints for n8n
@@ -53,6 +57,11 @@ n8n/workflows/cloud/*.json  n8n Cloud variants (read secrets via $vars)
 - Roles are set on the server in `users.store`, from `ADMIN_EMAILS` matched against the verified email. Don't add any client path that changes a role.
 - Anything n8n or seed scripts call must be `internalQuery`, `internalMutation` or `internalAction`, never public.
 - Queries a signed-in page uses return `null` while the user row doesn't exist yet. `EnsureUser` creates it. Keep that pattern rather than throwing.
+
+### Audit and limits
+- Every public mutation that changes state calls `audit(...)` from `convex/lib/audit.ts` in the same mutation. Summaries are server-written; never put emails, descriptions or other free text in them.
+- New user-triggered write paths that could be spammed get a bucket in `convex/lib/rateLimit.ts`.
+- AI calls log metadata only (`aiRequests`). Never store prompts or model output.
 
 ### Data minimisation
 - Never return another user's email to the browser. Users see display names and the Trusted badge only.

@@ -58,4 +58,49 @@ export default defineSchema({
     .index("by_key", ["idempotencyKey"])
     .index("by_loan", ["loanId", "at"])
     .index("by_status", ["status", "at"]),
+
+  // Append-only trail of state changes (who did what, when). No free text from users,
+  // no emails: targets are referenced by id and a short, server-written summary.
+  auditLog: defineTable({
+    actorId: v.optional(v.id("users")), // absent for system actors (n8n, scheduler)
+    actor: v.union(v.literal("user"), v.literal("admin"), v.literal("system")),
+    action: v.string(), // e.g. "loan.approved", "tool.removed"
+    targetType: v.union(v.literal("tool"), v.literal("loan"), v.literal("user"), v.literal("automation"), v.literal("ai")),
+    targetId: v.optional(v.string()),
+    summary: v.string(),
+    at: v.number(),
+  })
+    .index("by_at", ["at"])
+    .index("by_actor", ["actorId", "at"])
+    .index("by_action", ["action", "at"]),
+
+  // Fixed-window counters for per-user rate limits.
+  rateLimits: defineTable({
+    key: v.string(), // `${bucket}:${userId}`
+    windowStart: v.number(),
+    count: v.number(),
+  }).index("by_key", ["key"]),
+
+  // Metadata about AI assistant calls. Never the prompt or the model's answer.
+  aiRequests: defineTable({
+    userId: v.id("users"),
+    status: v.union(
+      v.literal("ok"),
+      v.literal("blocked_input"),
+      v.literal("blocked_output"),
+      v.literal("refused"),
+      v.literal("rate_limited"),
+      v.literal("disabled"),
+      v.literal("error"),
+    ),
+    reason: v.optional(v.string()),
+    model: v.optional(v.string()),
+    inputChars: v.number(),
+    inputTokens: v.optional(v.number()),
+    outputTokens: v.optional(v.number()),
+    latencyMs: v.optional(v.number()),
+    at: v.number(),
+  })
+    .index("by_user", ["userId", "at"])
+    .index("by_at", ["at"]),
 });

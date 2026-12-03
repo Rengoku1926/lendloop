@@ -9,13 +9,18 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as ai from "../ai.js";
+import type * as aiLog from "../aiLog.js";
 import type * as automation from "../automation.js";
 import type * as dashboard from "../dashboard.js";
 import type * as http from "../http.js";
 import type * as lib_activity from "../lib/activity.js";
+import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_dates from "../lib/dates.js";
+import type * as lib_guardrails from "../lib/guardrails.js";
 import type * as lib_hmac from "../lib/hmac.js";
+import type * as lib_rateLimit from "../lib/rateLimit.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as loans from "../loans.js";
 import type * as notify from "../notify.js";
@@ -31,13 +36,18 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  ai: typeof ai;
+  aiLog: typeof aiLog;
   automation: typeof automation;
   dashboard: typeof dashboard;
   http: typeof http;
   "lib/activity": typeof lib_activity;
+  "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
   "lib/dates": typeof lib_dates;
+  "lib/guardrails": typeof lib_guardrails;
   "lib/hmac": typeof lib_hmac;
+  "lib/rateLimit": typeof lib_rateLimit;
   "lib/validators": typeof lib_validators;
   loans: typeof loans;
   notify: typeof notify;

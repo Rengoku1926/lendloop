@@ -7,7 +7,9 @@ This scaffold is built to show the design. Before real neighbors use it, I would
 - **Rotate secrets without downtime.** Accept two HMAC secrets (`current` and `next`) during rotation. Keep them in a secrets manager (AWS Secrets Manager or Doppler) instead of `.env` files.
 - **Close the replay window.** Store each seen `eventId` or signature for 5 minutes and reject repeats. Every write is already idempotent, so this is defence in depth.
 - **Restrict who can reach the network paths.** Put n8n behind TLS and auth: a reverse proxy, with the editor reachable only over VPN or SSO. Expose only `/webhook/lendloop-*` to Convex, ideally limited to Convex's egress IPs.
-- **Rate-limit** borrow requests per user, for example with the `@convex-dev/rate-limiter` component, so nobody can spam lenders.
+- **Rate limits.** The built-in fixed-window limiter covers borrow requests, new listings and AI drafts. In production I would move to the `@convex-dev/rate-limiter` component (token bucket, sharded counters) and add per-IP limits on the HTTP endpoints.
+- **Audit log retention.** Ship `auditLog` rows to write-once storage (for example S3 with Object Lock, or CloudTrail Lake) so even an admin cannot edit history.
+- **AI.** Add an eval set for the drafting prompt, a per-organisation spend cap, and run the model through AWS Bedrock if data residency requires it.
 - **Manage roles properly.** Move admin roles to Clerk organization roles or `publicMetadata`, managed through an admin UI with an audit trail, instead of the `ADMIN_EMAILS` env var.
 - **Add a CSP header** with nonces for Clerk and Convex origins.
 - **Separate the n8n environments.** Give staging and production their own n8n instances and secrets, and use n8n credentials (or external secrets) instead of `$env` where the edition supports it.

@@ -2,7 +2,7 @@
 
 import { UserButton, useUser } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
-import { ChevronsUpDown, Compass, Inbox, Package, Plus, ShieldCheck, Warehouse } from "lucide-react";
+import { ChevronsUpDown, Compass, Inbox, Lock, Package, Plus, ShieldCheck, Warehouse } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,6 +19,7 @@ function useNavItems() {
     { href: "/incoming", label: "Requests", short: "Requests", Icon: Inbox, count: summary?.waitingOnMe },
     // Cosmetic only: admin queries enforce the role on the server.
     ...(summary?.role === "admin" ? [{ href: "/admin", label: "Admin", short: "Admin", Icon: ShieldCheck }] : []),
+    { href: "/privacy", label: "Privacy & data", short: "Privacy", Icon: Lock },
   ];
   return { items, summary };
 }

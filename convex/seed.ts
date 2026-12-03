@@ -151,6 +151,7 @@ export const rich = internalMutation({
     }
 
     let events = 0;
+    // Audit rows are part of the demo too; seed:clear removes them with the seed users.
     async function loan(
       toolName: string,
       borrowerId: Id<"users">,
@@ -174,11 +175,23 @@ export const rich = internalMutation({
       });
       const log = async (kind: Doc<"automationEvents">["kind"], what: string, at: number, failed = false) => {
         await ctx.db.insert("automationEvents", {
-          loanId, kind, status: failed ? "failed" : "sent", idempotencyKey: `seed:${loanId}:${what}`,
+          loanId, kind, status: failed ? "failed" : "sent", idempotencyKey: kind === "overdue_reminder" ? `overdue_reminder:${loanId}:${what}` : `request_notification:${loanId}:${what}`,
           attempts: failed ? 5 : 1, at, ...(failed ? { detail: "Webhook returned 502 after 5 attempts" } : {}),
         });
         events++;
       };
+      const borrower = await ctx.db.get(borrowerId);
+      const lender = await ctx.db.get(tool.ownerId);
+      await ctx.db.insert("auditLog", { actorId: borrowerId, actor: borrower?.role === "admin" ? "admin" : "user", action: "loan.requested", targetType: "loan", targetId: loanId, summary: `Requested “${tool.name}” for ${iso(start)} → ${iso(end)}`, at: created });
+      if (status === "approved" || status === "declined" || status === "returned") {
+        await ctx.db.insert("auditLog", { actorId: tool.ownerId, actor: lender?.role === "admin" ? "admin" : "user", action: `loan.${status === "declined" ? "declined" : "approved"}`, targetType: "loan", targetId: loanId, summary: `${status === "declined" ? "Declined" : "Approved"} a request for “${tool.name}”`, at: created + day / 3 });
+      }
+      if (status === "returned") {
+        await ctx.db.insert("auditLog", { actorId: tool.ownerId, actor: lender?.role === "admin" ? "admin" : "user", action: "loan.returned", targetType: "loan", targetId: loanId, summary: `Marked “${tool.name}” returned`, at: now + end * day });
+      }
+      if (status === "cancelled") {
+        await ctx.db.insert("auditLog", { actorId: borrowerId, actor: "user", action: "loan.cancelled", targetType: "loan", targetId: loanId, summary: `Withdrew a request for “${tool.name}”`, at: created + day / 2 });
+      }
       await log("request_notification", "requested", created + 60_000, opts.failed);
       if (status !== "pending" && status !== "cancelled") await log("request_notification", status, created + day / 3 + 60_000);
       if (opts.reminder) await log("overdue_reminder", iso(0), now - 3 * 3_600_000);
@@ -274,6 +287,7 @@ export const clear = internalMutation({
         await ctx.db.delete(e._id);
         counts.automationEvents++;
       }
+      for (const r of (await ctx.db.query("auditLog").collect()).filter((r) => r.targetId === loan._id)) await ctx.db.delete(r._id);
       await ctx.db.delete(loan._id);
       counts.loans++;
     }
@@ -284,6 +298,12 @@ export const clear = internalMutation({
       }
     }
     for (const user of seedUsers) {
+      for (const r of await ctx.db.query("auditLog").withIndex("by_actor", (q) => q.eq("actorId", user._id)).collect()) await ctx.db.delete(r._id);
+      for (const r of await ctx.db.query("aiRequests").withIndex("by_user", (q) => q.eq("userId", user._id)).collect()) await ctx.db.delete(r._id);
+      for (const bucket of ["borrowRequest", "newListing", "aiDraft"]) {
+        const r = await ctx.db.query("rateLimits").withIndex("by_key", (q) => q.eq("key", `${bucket}:${user._id}`)).unique();
+        if (r) await ctx.db.delete(r._id);
+      }
       const tools = await ctx.db
         .query("tools")
         .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
