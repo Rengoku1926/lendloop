@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { greeting } from "@/lib/format";
+import { LendToolButton } from "./LendTool";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
@@ -91,9 +92,9 @@ export function Topbar() {
         )}
       </form>
 
-      <Link href="/listings?new=1" className="btn btn-primary btn-sm topbar-cta">
+      <LendToolButton className="btn btn-primary btn-sm topbar-cta">
         <Plus /> <span className="btn-label">Lend a tool</span>
-      </Link>
+      </LendToolButton>
     </header>
     </div>
   );

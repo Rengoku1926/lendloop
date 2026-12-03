@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
+import { LendToolButton } from "@/components/LendTool";
 import { LoadMore, useLazyList } from "@/components/ui/LazyList";
 import {
   ArrowRight, ArrowUpRight, BellRing, Boxes, CalendarClock, Check, CircleAlert, Hourglass, Inbox,
@@ -124,7 +125,7 @@ function Board() {
               <SkeletonGrid count={4} height={200} />
             ) : tools.length === 0 ? (
               <Empty icon={<Boxes />} title="The shelf is empty" body="When neighbours list something it shows up here. Why not start with one of yours?"
-                action={<Link href="/listings?new=1" className="btn btn-primary">Lend a tool</Link>} />
+                action={<LendToolButton className="btn btn-primary">Lend a tool</LendToolButton>} />
             ) : filtered.length === 0 ? (
               <Empty icon={<SearchX />} title="Nothing matches" body={q ? `No tools match “${q}”.` : "Try another category."}
                 action={<button className="btn btn-ghost" onClick={() => { setCategory("all"); setAvailableOnly(false); router.replace("/board", { scroll: false }); }}>Clear filters</button>} />

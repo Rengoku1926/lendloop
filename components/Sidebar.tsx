@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { api } from "@/convex/_generated/api";
 import { Brand } from "./Brand";
+import { LendToolButton } from "./LendTool";
 
 function useNavItems() {
   const summary = useQuery(api.dashboard.summary);
@@ -65,7 +66,7 @@ export function Sidebar() {
       <div className="side-promo">
         <div className="side-promo-title">Got something gathering dust?</div>
         <p>List it in under a minute. You approve every loan.</p>
-        <Link href="/listings?new=1" className="btn btn-accent btn-sm"><Plus /> Lend a tool</Link>
+        <LendToolButton className="btn btn-accent btn-sm"><Plus /> Lend a tool</LendToolButton>
       </div>
 
       {/* The whole card opens Clerk's account menu, not just the avatar. */}

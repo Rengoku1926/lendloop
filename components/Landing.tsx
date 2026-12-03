@@ -76,7 +76,18 @@ export function Landing({
             </p>
             <div className="row gap-12 mt-40 row-wrap">
               {primaryCta}
-              <a href="#available" className="btn btn-ghost btn-lg">
+              <a
+                href="#available"
+                className="btn btn-ghost btn-lg"
+                onClick={(e) => {
+                  const target = document.getElementById("available");
+                  if (!target) return;
+                  e.preventDefault();
+                  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+                  history.replaceState(null, "", "#available");
+                }}
+              >
                 See what&apos;s available <ArrowDown />
               </a>
             </div>

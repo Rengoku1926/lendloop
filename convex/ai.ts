@@ -1,11 +1,21 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { action } from "./_generated/server";
+import { action, query } from "./_generated/server";
+import { getViewer } from "./lib/auth";
 import { checkInput, containsContactDetails, redactContactDetails } from "./lib/guardrails";
 import { CATEGORIES, CONDITIONS, type Category, type Condition } from "./lib/validators";
 
 const MODEL = "claude-opus-5-5";
+
+/** Whether the listing helper is switched on; the form hides the button when it isn't. Says nothing about the key itself. */
+export const enabled = query({
+  args: {},
+  handler: async (ctx) => {
+    if (!(await getViewer(ctx))) return false;
+    return Boolean(process.env.ANTHROPIC_API_KEY);
+  },
+});
 
 // The model's answer must match this schema exactly (structured outputs).
 const DRAFT_SCHEMA = {

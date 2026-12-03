@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { AvailabilityBadge, ToolCard } from "@/components/ToolCard";
+import { useLendTool } from "@/components/LendTool";
 import { ToolForm, type ToolInput } from "@/components/ToolForm";
 import { Confirm } from "@/components/ui/Confirm";
 import { Modal } from "@/components/ui/Modal";
@@ -16,11 +17,10 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { errorMessage } from "@/lib/format";
 
-type Editing = { id: Id<"tools"> | null; initial?: ToolInput } | null;
+type Editing = { id: Id<"tools">; initial: ToolInput } | null;
 
 function Listings() {
   const tools = useQuery(api.tools.mine);
-  const create = useMutation(api.tools.create);
   const update = useMutation(api.tools.update);
   const remove = useMutation(api.tools.remove);
   const toast = useToast();
@@ -29,13 +29,15 @@ function Listings() {
   const [editing, setEditing] = useState<Editing>(null);
   const [removing, setRemoving] = useState<{ id: Id<"tools">; name: string } | null>(null);
 
-  // "Lend a tool" in the nav links here with ?new=1.
+  const lendTool = useLendTool();
+
+  // Old links with ?new=1 still open the shared dialog.
   useEffect(() => {
     if (params.get("new") === "1") {
-      setEditing({ id: null });
+      lendTool();
       router.replace("/listings");
     }
-  }, [params, router]);
+  }, [params, router, lendTool]);
 
   const lentOut = tools?.filter((t) => t.onLoan).length ?? 0;
   const pending = tools?.reduce((n, t) => n + t.pendingRequests, 0) ?? 0;
@@ -54,7 +56,7 @@ function Listings() {
           icon={<PackagePlus />}
           title="Your shed is empty"
           body="List a tool you rarely use. Neighbours can request it, and you approve every loan."
-          action={<button className="btn btn-primary" onClick={() => setEditing({ id: null })}><Plus /> Lend your first tool</button>}
+          action={<button className="btn btn-primary" onClick={lendTool}><Plus /> Lend your first tool</button>}
         />
       ) : (
         <AnimatePresence mode="wait">
@@ -91,23 +93,18 @@ function Listings() {
         open={!!editing}
         onClose={() => setEditing(null)}
         wide
-        title={editing?.id ? "Edit listing" : "Lend a tool"}
-        subtitle={editing?.id ? "Changes show on the board straight away." : "Neighbours see the name, category, condition and description — never your email."}
+        title="Edit listing"
+        subtitle="Changes show on the board straight away."
       >
         {editing && (
           <ToolForm
-            key={editing.id ?? "new"}
+            key={editing.id}
             initial={editing.initial}
-            submitLabel={editing.id ? "Save changes" : "List tool"}
+            submitLabel="Save changes"
             onCancel={() => setEditing(null)}
             onSubmit={async (input) => {
-              if (editing.id) {
-                await update({ toolId: editing.id, ...input });
-                toast.success("Listing updated");
-              } else {
-                await create(input);
-                toast.success(`${input.name} is on the board`);
-              }
+              await update({ toolId: editing.id, ...input });
+              toast.success("Listing updated");
               setEditing(null);
             }}
           />

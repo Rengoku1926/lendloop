@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import { EnsureUser } from "@/components/EnsureUser";
+import { LendToolProvider } from "@/components/LendTool";
 import { Sidebar, TabBar } from "@/components/Sidebar";
 import { Topbar } from "@/components/Topbar";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
+    <LendToolProvider>
     <div className="shell">
       <Sidebar />
       <div className="main">
@@ -17,5 +19,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
       <TabBar />
     </div>
+    </LendToolProvider>
   );
 }

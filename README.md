@@ -141,7 +141,7 @@ Open http://localhost:3000.
 | `N8N_LOAN_EVENT_WEBHOOK_URL` | Convex env | n8n production webhook URL for loan events |
 | `N8N_ENCRYPTION_KEY` | `n8n/.env` | Encrypts n8n's stored credentials |
 | `LENDLOOP_CONVEX_SITE_URL` | `n8n/.env` (self-hosted) or n8n Variables (Cloud) | Convex HTTP-actions base (`*.convex.site`) |
-| `ANTHROPIC_API_KEY` | Convex env (optional) | Turns on the AI listing helper. Without it the button explains that it's off. |
+| `ANTHROPIC_API_KEY` | Convex env (optional) | Turns on the AI listing helper. Without it the button is hidden. |
 
 Nothing secret is committed. `.env*`, `n8n/.env` and `.env.local` are git-ignored. The exported workflows read the secret at runtime, from `$env` when self-hosted or from `$vars` on Cloud, so the JSON contains no secrets.
 
@@ -276,7 +276,7 @@ Extra features aimed at what the role asks for: auditability, AI with guardrails
 5. **Output checks.** The action handles `refusal` and `max_tokens` stop reasons, re-checks the enums, redacts any contact details and caps the length. A server-side refusal fallback is enabled.
 6. **Logging.** One `aiRequests` row per call records outcome, reason, tokens and latency. It never stores the prompt or the draft. **Admin → AI** shows outcomes, guardrail blocks, p95 latency and token use.
 
-Without `ANTHROPIC_API_KEY` the button explains that the helper is off, and the call is still logged as `disabled`.
+Without `ANTHROPIC_API_KEY` the form hides the button (`ai.enabled` reports only whether a key is set, never the key). A direct call to the action still returns `disabled` and is logged.
 
 ### Rate limiting
 

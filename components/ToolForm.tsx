@@ -1,6 +1,6 @@
 "use client";
 
-import { useAction } from "convex/react";
+import { useAction, useQuery } from "convex/react";
 import { Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
@@ -29,6 +29,8 @@ export function ToolForm({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const draft = useAction(api.ai.draftListing);
+  // Only offered when the deployment has an Anthropic key.
+  const aiEnabled = useQuery(api.ai.enabled) === true;
   const [ai, setAi] = useState<{ state: "idle" | "working" | "done" | "error"; message?: string }>({ state: "idle" });
 
   async function draftWithAi() {
@@ -75,6 +77,7 @@ export function ToolForm({
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
         </div>
+        {aiEnabled && (
         <div className="ai-strip">
           <button type="button" className="btn btn-sm ai-btn" onClick={draftWithAi} disabled={ai.state === "working" || form.name.trim().length < 2}>
             <Sparkles className={ai.state === "working" ? "spin" : ""} />
@@ -92,6 +95,7 @@ export function ToolForm({
             </motion.span>
           </AnimatePresence>
         </div>
+        )}
       </label>
 
       <div className="field">
