@@ -5,7 +5,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Nav />
-      <EnsureUser>{children}</EnsureUser>
+      <EnsureUser>
+        <main className="container page">{children}</main>
+      </EnsureUser>
     </>
   );
 }

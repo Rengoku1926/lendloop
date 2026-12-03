@@ -1,50 +1,81 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
+import { Compass, Undo2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useState } from "react";
-import { LoanCard } from "@/components/LoanCard";
+import { filterLoans, filterOptions, LoanCard, type LoanFilter } from "@/components/LoanCard";
+import { Confirm } from "@/components/ui/Confirm";
+import { Segmented } from "@/components/ui/Segmented";
+import { Empty, listVariants, PageHead, SkeletonList } from "@/components/ui/States";
+import { useToast } from "@/components/ui/Toast";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { errorMessage } from "@/lib/format";
 
-export default function MyRequestsPage() {
+export default function BorrowingPage() {
   const loans = useQuery(api.loans.myRequests);
   const cancel = useMutation(api.loans.cancel);
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
+  const [filter, setFilter] = useState<LoanFilter>("all");
+  const [cancelling, setCancelling] = useState<{ id: Id<"loans">; name: string } | null>(null);
+
+  const shown = loans ? filterLoans(loans, filter) : [];
 
   return (
-    <main>
-      <h1>My requests</h1>
-      <p className="muted">Things you&apos;ve asked to borrow.</p>
-      {error && <div className="error">{error}</div>}
+    <>
+      <PageHead
+        eyebrow="Borrowing"
+        title={<>Things you&apos;ve <em>asked</em> for</>}
+        sub="Track each request from ask to return. You'll get a notification whenever the lender replies."
+        actions={loans && loans.length > 0 ? <Segmented value={filter} onChange={setFilter} options={filterOptions(loans)} /> : undefined}
+      />
+
       {loans === undefined || loans === null ? (
-        <p className="muted">Loading…</p>
+        <SkeletonList />
       ) : loans.length === 0 ? (
-        <p className="muted">No requests yet. Find something on the board.</p>
+        <Empty icon={<Compass />} title="Nothing borrowed yet" body="Find something on the board and pick your dates. The lender gets a notification right away." action={<Link href="/board" className="btn btn-primary">Explore the board</Link>} />
+      ) : shown.length === 0 ? (
+        <Empty icon={<Compass />} title={`No ${filter} requests`} body="Switch tabs to see the rest." />
       ) : (
-        <div className="list">
-          {loans.map((loan) => (
-            <LoanCard
-              key={loan._id}
-              loan={loan}
-              who={
-                <>
-                  from {loan.lenderName}
-                  {loan.lenderTrusted && <span className="pill trusted"> Trusted Lender</span>}
-                </>
-              }
-              actions={
-                loan.status === "pending" && (
-                  <button
-                    onClick={() => cancel({ loanId: loan._id }).catch((e) => setError(errorMessage(e)))}
-                  >
-                    Cancel request
-                  </button>
-                )
-              }
-            />
-          ))}
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div key={filter} className="stack gap-12" variants={listVariants} initial="hidden" animate="show" exit="exit">
+            {shown.map((loan) => (
+              <LoanCard
+                key={loan._id}
+                loan={loan}
+                person={{ name: loan.lenderName, label: "from", trusted: loan.lenderTrusted }}
+                actions={
+                  loan.status === "pending" && (
+                    <button className="btn btn-ghost btn-sm" onClick={() => setCancelling({ id: loan._id, name: loan.toolName })}>
+                      <Undo2 /> Withdraw
+                    </button>
+                  )
+                }
+              />
+            ))}
+          </motion.div>
+        </AnimatePresence>
       )}
-    </main>
+
+      <Confirm
+        open={!!cancelling}
+        onClose={() => setCancelling(null)}
+        title="Withdraw this request?"
+        body={`The lender will be told you no longer need the ${cancelling?.name ?? "tool"}.`}
+        confirmLabel="Withdraw request"
+        danger
+        onConfirm={async () => {
+          if (!cancelling) return;
+          try {
+            await cancel({ loanId: cancelling.id });
+            toast.success("Request withdrawn");
+          } catch (e) {
+            toast.error(errorMessage(e));
+          }
+        }}
+      />
+    </>
   );
 }

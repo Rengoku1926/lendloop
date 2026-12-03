@@ -1,79 +1,146 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
-import { useState } from "react";
-import { ToolForm } from "@/components/ToolForm";
+import { Inbox, PackagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { AvailabilityBadge, ToolCard } from "@/components/ToolCard";
+import { ToolForm, type ToolInput } from "@/components/ToolForm";
+import { Confirm } from "@/components/ui/Confirm";
+import { Modal } from "@/components/ui/Modal";
+import { Empty, listVariants, PageHead, SkeletonGrid } from "@/components/ui/States";
+import { useToast } from "@/components/ui/Toast";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { categoryLabel, errorMessage } from "@/lib/format";
+import { errorMessage } from "@/lib/format";
 
-export default function ListingsPage() {
+type Editing = { id: Id<"tools"> | null; initial?: ToolInput } | null;
+
+function Listings() {
   const tools = useQuery(api.tools.mine);
   const create = useMutation(api.tools.create);
   const update = useMutation(api.tools.update);
   const remove = useMutation(api.tools.remove);
-  const [editing, setEditing] = useState<Id<"tools"> | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
+  const router = useRouter();
+  const params = useSearchParams();
+  const [editing, setEditing] = useState<Editing>(null);
+  const [removing, setRemoving] = useState<{ id: Id<"tools">; name: string } | null>(null);
+
+  // "Lend a tool" in the nav links here with ?new=1.
+  useEffect(() => {
+    if (params.get("new") === "1") {
+      setEditing({ id: null });
+      router.replace("/listings");
+    }
+  }, [params, router]);
+
+  const lentOut = tools?.filter((t) => t.onLoan).length ?? 0;
+  const pending = tools?.reduce((n, t) => n + t.pendingRequests, 0) ?? 0;
 
   return (
-    <main>
-      <h1>My listings</h1>
-      <h2>List a tool</h2>
-      <ToolForm submitLabel="List tool" onSubmit={(input) => create(input)} />
+    <>
+      <PageHead
+        eyebrow="My shed"
+        title={<>Things you <em>lend</em></>}
+        sub={tools ? `${tools.length} listed · ${lentOut} out right now · ${pending} waiting for your answer` : " "}
+        actions={<button className="btn btn-primary" onClick={() => setEditing({ id: null })}><Plus /> Lend a tool</button>}
+      />
 
-      <h2>Your tools</h2>
-      {error && <div className="error">{error}</div>}
       {tools === undefined || tools === null ? (
-        <p className="muted">Loading…</p>
+        <SkeletonGrid count={3} />
       ) : tools.length === 0 ? (
-        <p className="muted">You haven&apos;t listed anything yet.</p>
+        <Empty
+          icon={<PackagePlus />}
+          title="Your shed is empty"
+          body="List a tool you rarely use. Neighbours can request it, and you approve every loan."
+          action={<button className="btn btn-primary" onClick={() => setEditing({ id: null })}><Plus /> Lend your first tool</button>}
+        />
       ) : (
-        <div className="list">
-          {tools.map((t) =>
-            editing === t._id ? (
-              <ToolForm
+        <AnimatePresence mode="wait">
+          <motion.div key={"shed"} className="grid-tools" variants={listVariants} initial="hidden" animate="show" exit="exit">
+            {tools.map((t) => (
+              <ToolCard
                 key={t._id}
-                initial={{ name: t.name, category: t.category, condition: t.condition, description: t.description }}
-                submitLabel="Save"
-                onCancel={() => setEditing(null)}
-                onSubmit={async (input) => {
-                  await update({ toolId: t._id, ...input });
-                  setEditing(null);
-                }}
+                tool={t}
+                aside={
+                  <div className="stack gap-6" style={{ alignItems: "flex-end" }}>
+                    <AvailabilityBadge onLoan={t.onLoan} />
+                    {t.pendingRequests > 0 && (
+                      <Link href="/incoming" className="badge badge-dark"><Inbox /> {t.pendingRequests} pending</Link>
+                    )}
+                  </div>
+                }
+                footer={
+                  <div className="row gap-8" style={{ marginLeft: "auto" }}>
+                    <button className="icon-btn" aria-label={`Edit ${t.name}`} onClick={() => setEditing({ id: t._id, initial: { name: t.name, category: t.category, condition: t.condition, description: t.description } })}>
+                      <Pencil />
+                    </button>
+                    <button className="icon-btn danger" aria-label={`Remove ${t.name}`} onClick={() => setRemoving({ id: t._id, name: t.name })}>
+                      <Trash2 />
+                    </button>
+                  </div>
+                }
               />
-            ) : (
-              <div className="card" key={t._id}>
-                <div className="row">
-                  <h3>{t.name}</h3>
-                  <span className={`pill ${t.onLoan ? "warn" : "ok"}`}>{t.onLoan ? "On loan" : "Available"}</span>
-                  {t.pendingRequests > 0 && <span className="pill">{t.pendingRequests} pending</span>}
-                </div>
-                <div className="muted">
-                  {categoryLabel(t.category)} · {t.condition}
-                  {t.description && ` · ${t.description}`}
-                </div>
-                <div className="row">
-                  <button onClick={() => setEditing(t._id)}>Edit</button>
-                  <button
-                    className="danger"
-                    onClick={async () => {
-                      if (!confirm(`Remove "${t.name}"? Pending requests will be declined.`)) return;
-                      setError(null);
-                      try {
-                        await remove({ toolId: t._id });
-                      } catch (err) {
-                        setError(errorMessage(err));
-                      }
-                    }}
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            ),
-          )}
-        </div>
+            ))}
+          </motion.div>
+        </AnimatePresence>
       )}
-    </main>
+
+      <Modal
+        open={!!editing}
+        onClose={() => setEditing(null)}
+        wide
+        title={editing?.id ? "Edit listing" : "Lend a tool"}
+        subtitle={editing?.id ? "Changes show on the board straight away." : "Neighbours see the name, category, condition and description — never your email."}
+      >
+        {editing && (
+          <ToolForm
+            key={editing.id ?? "new"}
+            initial={editing.initial}
+            submitLabel={editing.id ? "Save changes" : "List tool"}
+            onCancel={() => setEditing(null)}
+            onSubmit={async (input) => {
+              if (editing.id) {
+                await update({ toolId: editing.id, ...input });
+                toast.success("Listing updated");
+              } else {
+                await create(input);
+                toast.success(`${input.name} is on the board`);
+              }
+              setEditing(null);
+            }}
+          />
+        )}
+      </Modal>
+
+      <Confirm
+        open={!!removing}
+        onClose={() => setRemoving(null)}
+        danger
+        title={`Remove ${removing?.name ?? ""}?`}
+        body="It disappears from the board, and any pending requests are declined automatically. Past loans stay in your history."
+        confirmLabel="Remove listing"
+        onConfirm={async () => {
+          if (!removing) return;
+          try {
+            await remove({ toolId: removing.id });
+            toast.success("Listing removed");
+          } catch (e) {
+            toast.error(errorMessage(e));
+          }
+        }}
+      />
+    </>
+  );
+}
+
+export default function ListingsPage() {
+  return (
+    <Suspense fallback={<SkeletonGrid count={3} />}>
+      <Listings />
+    </Suspense>
   );
 }

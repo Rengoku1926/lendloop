@@ -1,55 +1,87 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
+import { Check, Inbox, PackageCheck, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useState } from "react";
-import { LoanCard } from "@/components/LoanCard";
+import { filterLoans, filterOptions, LoanCard, type LoanFilter } from "@/components/LoanCard";
+import { Segmented } from "@/components/ui/Segmented";
+import { Empty, listVariants, PageHead, SkeletonList } from "@/components/ui/States";
+import { useToast } from "@/components/ui/Toast";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { errorMessage } from "@/lib/format";
 
 export default function IncomingPage() {
   const loans = useQuery(api.loans.incoming);
   const decide = useMutation(api.loans.decide);
   const markReturned = useMutation(api.loans.markReturned);
-  const [error, setError] = useState<string | null>(null);
-  const run = (p: Promise<unknown>) => {
-    setError(null);
-    p.catch((e) => setError(errorMessage(e)));
-  };
+  const toast = useToast();
+  const [filter, setFilter] = useState<LoanFilter>("all");
+  const [busy, setBusy] = useState<Id<"loans"> | null>(null);
+
+  async function act(id: Id<"loans">, fn: () => Promise<unknown>, ok: string) {
+    setBusy(id);
+    try {
+      await fn();
+      toast.success(ok);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const shown = loans ? filterLoans(loans, filter) : [];
 
   return (
-    <main>
-      <h1>Incoming requests</h1>
-      <p className="muted">Requests to borrow your tools.</p>
-      {error && <div className="error">{error}</div>}
+    <>
+      <PageHead
+        eyebrow="Requests"
+        title={<>Neighbours who want to <em>borrow</em></>}
+        sub="Approve or decline, then mark each loan returned once the tool is back."
+        actions={loans && loans.length > 0 ? <Segmented value={filter} onChange={setFilter} options={filterOptions(loans)} /> : undefined}
+      />
+
       {loans === undefined || loans === null ? (
-        <p className="muted">Loading…</p>
+        <SkeletonList />
       ) : loans.length === 0 ? (
-        <p className="muted">No requests for your tools yet.</p>
+        <Empty icon={<Inbox />} title="No requests yet" body="When someone asks to borrow one of your tools, it lands here." action={<Link href="/listings" className="btn btn-primary">See your shed</Link>} />
+      ) : shown.length === 0 ? (
+        <Empty icon={<Inbox />} title={`No ${filter} requests`} body="You're all caught up here." />
       ) : (
-        <div className="list">
-          {loans.map((loan) => (
-            <LoanCard
-              key={loan._id}
-              loan={loan}
-              who={<>requested by {loan.borrowerName}</>}
-              actions={
-                loan.status === "pending" ? (
-                  <>
-                    <button className="primary" onClick={() => run(decide({ loanId: loan._id, decision: "approved" }))}>
-                      Approve
+        <AnimatePresence mode="wait">
+          <motion.div key={filter} className="stack gap-12" variants={listVariants} initial="hidden" animate="show" exit="exit">
+            {shown.map((loan) => (
+              <LoanCard
+                key={loan._id}
+                loan={loan}
+                person={{ name: loan.borrowerName, label: "by", trusted: loan.borrowerTrusted }}
+                actions={
+                  loan.status === "pending" ? (
+                    <>
+                      <button className="btn btn-ghost btn-sm" disabled={busy === loan._id}
+                        onClick={() => act(loan._id, () => decide({ loanId: loan._id, decision: "declined" }), "Request declined")}>
+                        <X /> Decline
+                      </button>
+                      <button className="btn btn-success btn-sm" disabled={busy === loan._id}
+                        onClick={() => act(loan._id, () => decide({ loanId: loan._id, decision: "approved" }), `Approved — ${loan.borrowerName.split(" ")[0]} has been notified`)}>
+                        <Check /> Approve
+                      </button>
+                    </>
+                  ) : loan.status === "approved" ? (
+                    <button className="btn btn-primary btn-sm" disabled={busy === loan._id}
+                      onClick={() => act(loan._id, () => markReturned({ loanId: loan._id }), "Marked as returned")}>
+                      <PackageCheck /> Mark returned
                     </button>
-                    <button className="danger" onClick={() => run(decide({ loanId: loan._id, decision: "declined" }))}>
-                      Decline
-                    </button>
-                  </>
-                ) : loan.status === "approved" ? (
-                  <button onClick={() => run(markReturned({ loanId: loan._id }))}>Mark returned</button>
-                ) : null
-              }
-            />
-          ))}
-        </div>
+                  ) : null
+                }
+              />
+            ))}
+          </motion.div>
+        </AnimatePresence>
       )}
-    </main>
+    </>
   );
 }

@@ -47,9 +47,11 @@ async function present(ctx: Pick<QueryCtx, "db">, loan: Doc<"loans">) {
     endDate: loan.endDate,
     overdue: loan.status === "approved" && loan.endDate < today(),
     toolName: tool?.name ?? "Removed tool",
+    toolCategory: tool?.category ?? ("other" as const),
     borrowerName: borrower?.name ?? "Unknown",
     lenderName: lender?.name ?? "Unknown",
     lenderTrusted: lender?.trustedLender ?? false,
+    borrowerTrusted: borrower?.trustedLender ?? false,
     activity: await recentActivity(ctx, loan._id),
   };
 }
