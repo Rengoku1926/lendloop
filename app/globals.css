@@ -337,25 +337,63 @@ button { font: inherit; color: inherit; }
 .person .role { font-size: 12px; color: var(--faint); }
 
 /* ── Loan card ────────────────────────────────────────────────────────── */
-.loan { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; padding: 20px 22px; border-radius: var(--r-xl); }
-@media (max-width: 760px) { .loan { grid-template-columns: auto 1fr; } .loan .actions { grid-column: 1 / -1; justify-content: flex-start; } }
-.loan .title { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; margin: 0; }
-.loan .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: var(--muted); }
-.loan .meta svg { width: 14px; height: 14px; }
-.loan .meta > span { display: inline-flex; align-items: center; gap: 6px; }
-.loan .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-.steps { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
-.step { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--faint); white-space: nowrap; }
-.step .pip { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: rgba(13, 14, 16, 0.07); }
-.step .pip svg { width: 11px; height: 11px; }
-.step.done { color: var(--ink-2); }
+/* Wide row: what/who/when | progress tracker | actions. Fixed side columns keep a list aligned. */
+.loan {
+  display: grid;
+  grid-template-columns: minmax(260px, 330px) minmax(0, 1fr) 236px;
+  align-items: stretch;
+  padding: 0;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+.loan-col { padding: 16px 20px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.loan-col + .loan-col { border-left: 1px solid var(--hairline); }
+.loan-id { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
+.loan-id-text { min-width: 0; display: grid; gap: 5px; }
+.loan .title { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loan-person { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); min-width: 0; }
+.loan-person strong { color: var(--ink); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loan-person svg { width: 14px; height: 14px; flex: none; }
+.loan-sub { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+.loan-sub svg { width: 13px; height: 13px; color: var(--muted); flex: none; }
+.loan-sub.late, .loan-sub.late svg { color: var(--rose); font-weight: 500; }
+.loan-track { gap: 12px; }
+.loan-track-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; }
+.loan-track-head .badge { font-size: 11.5px; padding: 3px 9px; }
+.loan-track-head .activity { margin: 0; padding: 3px 10px 3px 8px; font-size: 12px; }
+.loan-actions { flex-direction: row; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 8px; }
+.loan.no-actions .loan-track { grid-column: 2 / -1; }
+
+@media (max-width: 1180px) {
+  .loan { grid-template-columns: minmax(0, 1fr) auto; }
+  .loan-track, .loan.no-actions .loan-track { grid-column: 1 / -1; grid-row: 2; border-left: 0 !important; border-top: 1px solid var(--hairline); }
+  .loan-actions { justify-content: flex-end; }
+}
+@media (max-width: 620px) {
+  .loan { grid-template-columns: minmax(0, 1fr); }
+  .loan-col + .loan-col { border-left: 0; border-top: 1px solid var(--hairline); }
+  .loan .loan-track, .loan.no-actions .loan-track { grid-row: auto; }
+  .loan-actions { justify-content: flex-start; flex-wrap: wrap; }
+  .loan-track-head { flex-wrap: wrap; }
+}
+
+/* Progress tracker: each step is a column (dot, label, time) joined by lines that fill the width. */
+.steps { display: flex; align-items: flex-start; width: 100%; }
+.step { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; text-align: center; }
+.step-name { font-size: 12.5px; color: var(--faint); white-space: nowrap; }
+.step-time { font-size: 11.5px; color: var(--faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.step .pip { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgba(13, 14, 16, 0.07); position: relative; z-index: 1; }
+.step .pip svg { width: 12px; height: 12px; }
+.step.done .step-name { color: var(--ink-2); font-weight: 500; }
 .step.done .pip { background: var(--ink); color: var(--lime); }
-.step.current .pip { background: var(--lime); color: var(--lime-ink); box-shadow: 0 0 0 4px rgba(214, 243, 106, 0.45); }
-.step.current { color: var(--ink); font-weight: 500; }
+.step.current .pip { background: var(--lime); color: var(--lime-ink); box-shadow: 0 0 0 5px rgba(214, 243, 106, 0.4); }
+.step.current .pip::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--lime-ink); }
+.step.current .step-name { color: var(--ink); font-weight: 600; }
 .step.bad .pip { background: var(--rose); color: #fff; }
-.step.bad { color: var(--rose); font-weight: 500; }
-.step-line { width: 26px; height: 2px; border-radius: 2px; background: rgba(13, 14, 16, 0.08); }
-.step-line.done { background: var(--ink); }
+.step.bad .step-name { color: var(--rose); font-weight: 600; }
+.step-line { flex: 1; height: 2px; margin-top: 10px; border-radius: 2px; background: rgba(13, 14, 16, 0.1); position: relative; overflow: hidden; min-width: 24px; }
+.step-line > span { position: absolute; inset: 0; background: var(--ink); transform-origin: left; }
+.step-line.half > span { background: linear-gradient(90deg, var(--ink), rgba(13, 14, 16, 0.1)); }
 .activity { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12.5px; color: var(--muted); padding: 5px 10px 5px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.7); }
 .activity svg { width: 13px; height: 13px; }
 .activity.ok svg { color: var(--mint); }
@@ -499,7 +537,7 @@ button { font: inherit; color: inherit; }
 .main .stat-label { font-size: 13px; }
 .main .stat-icon { width: 34px; height: 34px; border-radius: 11px; }
 .main .tool-card { min-height: 0; padding: 18px; gap: 14px; border-radius: var(--r-lg); }
-.main .loan { padding: 16px 18px; border-radius: var(--r-lg); gap: 16px; }
+.main .loan { border-radius: var(--r-lg); }
 .main .section { margin-top: 28px; }
 
 /* ── Dashboard: catalogue + right rail ─────────────────────────────────── */

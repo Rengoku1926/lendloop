@@ -52,6 +52,8 @@ async function present(ctx: Pick<QueryCtx, "db">, loan: Doc<"loans">) {
     status: loan.status,
     startDate: loan.startDate,
     endDate: loan.endDate,
+    decidedAt: loan.decidedAt,
+    returnedAt: loan.returnedAt,
     overdue: loan.status === "approved" && loan.endDate < today(),
     toolName: tool?.name ?? "Removed tool",
     toolCategory: tool?.category ?? ("other" as const),

@@ -33,20 +33,50 @@ export function dueLabel(loan: LoanView) {
   return `Due back in ${d} ${d === 1 ? "day" : "days"}`;
 }
 
-function Steps({ status }: { status: LoanView["status"] }) {
+const stamp = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const dateOnly = (iso: string) => stamp.format(new Date(`${iso}T00:00:00`));
+
+/** Requested → Approved → Returned, with when each step happened (or what is expected next). */
+function Steps({ loan }: { loan: LoanView }) {
+  const { status } = loan;
   const bad = status === "declined" || status === "cancelled";
-  const reached = status === "pending" ? 0 : status === "approved" ? 1 : status === "returned" ? 2 : 0;
-  const labels = ["Requested", bad ? (status === "declined" ? "Declined" : "Cancelled") : "Approved", "Returned"];
+  // The step being waited on; everything before it has happened.
+  const current = status === "pending" ? 1 : status === "approved" ? 2 : 99;
+  const steps = [
+    { label: "Requested", time: stamp.format(Math.min(loan._creationTime, loan.decidedAt ?? Infinity, loan.returnedAt ?? Infinity)) },
+    {
+      label: bad ? (status === "declined" ? "Declined" : "Cancelled") : "Approved",
+      time: loan.decidedAt ? stamp.format(loan.decidedAt) : "Waiting",
+    },
+    ...(bad
+      ? []
+      : [{
+          label: "Returned",
+          time: loan.returnedAt ? stamp.format(loan.returnedAt) : `Due ${dateOnly(loan.endDate)}`,
+        }]),
+  ];
   return (
     <div className="steps" aria-label={`Status: ${status}`}>
-      {labels.slice(0, bad ? 2 : 3).map((label, i) => {
-        const state = bad && i === 1 ? "bad" : i < reached || (i === reached && status === "returned") ? "done" : i === reached ? "current" : "";
+      {steps.map(({ label, time }, i) => {
+        const state = bad && i === 1 ? "bad" : i < current ? "done" : i === current ? "current" : "";
+        const fill = state === "done" || state === "bad" ? "full" : state === "current" ? "half" : "";
         return (
-          <div key={label} className="row gap-6">
-            {i > 0 && <span className={`step-line ${i <= reached || (bad && i === 1) ? "done" : ""}`} />}
+          <div key={label} style={{ display: "contents" }}>
+            {i > 0 && (
+              <span className={`step-line ${fill}`}>
+                {fill && (
+                  <motion.span
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: 0.6, delay: 0.15 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                )}
+              </span>
+            )}
             <span className={`step ${state}`}>
               <span className="pip">{state === "done" ? <Check strokeWidth={3} /> : state === "bad" ? <X strokeWidth={3} /> : null}</span>
-              {label}
+              <span className="step-name">{label}</span>
+              <span className="step-time">{time}</span>
             </span>
           </div>
         );
@@ -58,32 +88,40 @@ function Steps({ status }: { status: LoanView["status"] }) {
 export function LoanCard({ loan, person, actions }: { loan: LoanView; person: { name: string; label: string; trusted?: boolean }; actions?: ReactNode }) {
   const due = dueLabel(loan);
   const last = loan.activity[0];
+  const days = dayCount(loan.startDate, loan.endDate);
   return (
-    <motion.article variants={itemVariants} className="loan glass">
-      <ToolGlyph category={loan.toolCategory} />
-      <div style={{ minWidth: 0 }}>
-        <div className="row gap-8 row-wrap">
+    <motion.article variants={itemVariants} className={`loan glass ${actions ? "" : "no-actions"}`}>
+      <div className="loan-col loan-id">
+        <ToolGlyph category={loan.toolCategory} />
+        <div className="loan-id-text">
           <h3 className="title">{loan.toolName}</h3>
+          <div className="loan-person">
+            <Avatar name={person.name} size="sm" />
+            {person.label} <strong>{person.name}</strong>
+            {person.trusted && <ShieldCheck color="var(--mint)" aria-label="Trusted lender" />}
+          </div>
+          <div className="loan-sub">
+            <CalendarDays /> {prettyRange(loan.startDate, loan.endDate)}
+            <span className="faint">· {days} {days === 1 ? "day" : "days"}</span>
+          </div>
+          {due && <div className={`loan-sub ${loan.overdue ? "late" : ""}`}><Clock /> {due}</div>}
+        </div>
+      </div>
+
+      <div className="loan-col loan-track">
+        <div className="loan-track-head">
+          {last ? (
+            <span className={`activity ${last.status === "sent" ? "ok" : "bad"}`}>
+              {last.status === "sent" ? <BellRing /> : <CircleAlert />}
+              {last.kind === "overdue_reminder" ? "Reminder" : "Notification"} {last.status === "sent" ? "sent" : "failed"} {timeAgo(last.at)}
+            </span>
+          ) : <span />}
           {statusBadge(loan)}
         </div>
-        <div className="meta mt-8">
-          <span>
-            <Avatar name={person.name} size="sm" />
-            {person.label} <strong style={{ color: "var(--ink)", fontWeight: 500 }}>{person.name}</strong>
-            {person.trusted && <ShieldCheck color="var(--mint)" />}
-          </span>
-          <span><CalendarDays /> {prettyRange(loan.startDate, loan.endDate)} · {dayCount(loan.startDate, loan.endDate)}d</span>
-          {due && <span style={{ color: loan.overdue ? "var(--rose)" : undefined }}><Clock /> {due}</span>}
-        </div>
-        <Steps status={loan.status} />
-        {last && (
-          <div className={`activity ${last.status === "sent" ? "ok" : "bad"}`}>
-            {last.status === "sent" ? <BellRing /> : <CircleAlert />}
-            {last.kind === "overdue_reminder" ? "Reminder" : "Notification"} {last.status === "sent" ? "sent" : "failed"} {timeAgo(last.at)}
-          </div>
-        )}
+        <Steps loan={loan} />
       </div>
-      {actions && <div className="actions">{actions}</div>}
+
+      {actions && <div className="loan-col loan-actions">{actions}</div>}
     </motion.article>
   );
 }
