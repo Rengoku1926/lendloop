@@ -45,8 +45,20 @@ npx convex dev                  # creates a deployment and writes NEXT_PUBLIC_CO
 
 ### 3. Clerk → Convex
 
-1. In Clerk, go to **JWT Templates → New → Convex**. Keep the name `convex` and copy the **Issuer** URL.
-2. Set the Convex environment (these values live in Convex, not in `.env.local`):
+1. In Clerk, go to **Developer → Integrations → Convex** and switch it on. This makes Clerk's session token carry `"aud": "convex"`. You don't need a JWT template.
+2. Under **Sessions → Customize session token**, add the profile claims. Keep the managed `aud` claim:
+
+   ```json
+   {
+     "name": "{{user.full_name}}",
+     "given_name": "{{user.first_name}}",
+     "email": "{{user.primary_email_address}}",
+     "email_verified": "{{user.email_verified}}"
+   }
+   ```
+
+   Without these, Convex gets no name or email. Users then show up as "Neighbor", get no notifications, and can't be made admin through `ADMIN_EMAILS`. After changing the claims, sign out and back in to get a new token.
+3. Your Clerk **Frontend API URL** (Developer → API keys, e.g. `https://<your-app>.clerk.accounts.dev`) is the issuer. Set the Convex environment (these values live in Convex, not in `.env.local`):
 
 ```bash
 npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<your-app>.clerk.accounts.dev
@@ -121,7 +133,7 @@ Open http://localhost:3000.
 | `NEXT_PUBLIC_CONVEX_URL` | `.env.local` | Convex client URL (written by `convex dev`) |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `.env.local` | Clerk frontend key |
 | `CLERK_SECRET_KEY` | `.env.local` | Clerk server key (used by `proxy.ts`) |
-| `CLERK_JWT_ISSUER_DOMAIN` | Convex env | Issuer of Clerk's `convex` JWT template |
+| `CLERK_JWT_ISSUER_DOMAIN` | Convex env | Clerk Frontend API URL (the session-token issuer) |
 | `ADMIN_EMAILS` | Convex env | Comma-separated verified emails that get `role=admin` |
 | `LENDLOOP_HMAC_SECRET` | Convex env **and** `n8n/.env` (self-hosted) or n8n Variables (Cloud) | Shared secret for signing in both directions |
 | `N8N_LOAN_EVENT_WEBHOOK_URL` | Convex env | n8n production webhook URL for loan events |
