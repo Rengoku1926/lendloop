@@ -12,7 +12,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <ClerkProvider>
       <html lang="en">
-        <body>
+        {/* Browser extensions (e.g. ColorZilla) add attributes to <body> before hydration. */}
+        <body suppressHydrationWarning>
           <ConvexClientProvider>{children}</ConvexClientProvider>
         </body>
       </html>

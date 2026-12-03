@@ -120,6 +120,7 @@ npx convex env set N8N_LOAN_EVENT_WEBHOOK_URL https://<your-instance>.app.n8n.cl
 ```bash
 npm run dev                     # Next.js + convex dev together
 npx convex run seed:demo        # optional demo data (2 neighbors, 3 tools, 1 overdue loan)
+npx convex run seed:clear       # remove the demo data again (real users are kept)
 ```
 
 Open http://localhost:3000.
